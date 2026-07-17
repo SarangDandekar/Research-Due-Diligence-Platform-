@@ -1,8 +1,14 @@
 # Terminal 1 — Backend API (port 8000)
 $Root = Split-Path -Parent $PSScriptRoot
-Set-Location (Join-Path $Root "backend")
+$Backend = Join-Path $Root "backend"
+Set-Location $Backend
 
-# Load .env from project root
+$VenvPython = Join-Path $Backend "venv\Scripts\python.exe"
+if (-not (Test-Path $VenvPython)) {
+    Write-Host "Virtual env not found. Run .\setup.cmd first." -ForegroundColor Red
+    exit 1
+}
+
 $envPath = Join-Path $Root ".env"
 if (Test-Path $envPath) {
     Get-Content $envPath | ForEach-Object {
@@ -12,5 +18,5 @@ if (Test-Path $envPath) {
     }
 }
 
-Write-Host "Starting Backend on http://localhost:8000" -ForegroundColor Green
-python -m uvicorn app.main:app --reload --port 8000
+Write-Host "Starting Backend (Python 3.12 + CrewAI) on http://localhost:8000" -ForegroundColor Green
+& $VenvPython -m uvicorn app.main:app --reload --port 8000

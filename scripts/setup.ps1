@@ -1,11 +1,19 @@
 # Run from project root: .\setup.cmd
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
+$Backend = Join-Path $Root "backend"
+$VenvPython = Join-Path $Backend "venv\Scripts\python.exe"
 
 Write-Host "=== Research Platform Setup ===" -ForegroundColor Cyan
 
-$pythonVersion = python --version 2>&1
-Write-Host "Python: $pythonVersion"
+# Prefer Python 3.12 for CrewAI compatibility
+$py312 = Get-Command py -ErrorAction SilentlyContinue
+if ($py312) {
+    $version = py -3.12 --version 2>&1
+    Write-Host "Using Python 3.12: $version" -ForegroundColor Green
+} else {
+    Write-Host "WARNING: py -3.12 not found. CrewAI requires Python 3.10-3.13." -ForegroundColor Yellow
+}
 
 $envFile = Join-Path $Root ".env"
 $envExample = Join-Path $Root ".env.example"
@@ -17,9 +25,13 @@ if (-not (Test-Path $envFile)) {
 }
 
 Write-Host ""
-Write-Host "Installing backend dependencies..." -ForegroundColor Cyan
-Set-Location (Join-Path $Root "backend")
-pip install -r requirements.txt
+Write-Host "Creating Python 3.12 virtual environment..." -ForegroundColor Cyan
+Set-Location $Backend
+if (-not (Test-Path $VenvPython)) {
+    py -3.12 -m venv venv
+}
+& $VenvPython -m pip install --upgrade pip
+& $VenvPython -m pip install -r requirements.txt
 
 Write-Host ""
 Write-Host "Installing frontend dependencies..." -ForegroundColor Cyan

@@ -103,7 +103,7 @@ npm install
 npm run dev
 ```
 
-> **Note:** CrewAI requires Python 3.10–3.13. The project uses LangChain role-based agents by default (works on Python 3.14). SQLite is the default database — no PostgreSQL install needed for local dev.
+> **Note:** CrewAI requires Python 3.10–3.13. Setup uses **Python 3.12** via a virtual environment in `backend/venv`. SQLite is the default database for local dev.
 
 #### Linux / macOS
 

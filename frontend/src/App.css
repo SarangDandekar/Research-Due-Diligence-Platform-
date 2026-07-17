@@ -214,6 +214,34 @@ body {
   margin-bottom: 1.5rem;
 }
 
+.detail-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.stream-badge {
+  font-size: 0.75rem;
+  color: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.live-hint {
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
 .detail-header h2 {
   font-size: 1.25rem;
   font-weight: 600;

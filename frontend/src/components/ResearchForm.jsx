@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
-import { createResearch, listResearch, ResearchListItem } from "../api/client";
+import { createResearch, listResearch } from "../api/client";
 
-interface NewResearchFormProps {
-  onCreated: (id: number) => void;
-}
-
-export function NewResearchForm({ onCreated }: NewResearchFormProps) {
+export function NewResearchForm({ onCreated }) {
   const [topic, setTopic] = useState("");
   const [depth, setDepth] = useState("standard");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!topic.trim()) return;
     setLoading(true);
@@ -20,7 +16,7 @@ export function NewResearchForm({ onCreated }: NewResearchFormProps) {
       const session = await createResearch(topic.trim(), depth);
       onCreated(session.id);
       setTopic("");
-    } catch (err: unknown) {
+    } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start research");
     } finally {
       setLoading(false);
@@ -56,14 +52,8 @@ export function NewResearchForm({ onCreated }: NewResearchFormProps) {
   );
 }
 
-interface ResearchListProps {
-  selectedId: number | null;
-  onSelect: (id: number) => void;
-  refreshKey: number;
-}
-
-export function ResearchList({ selectedId, onSelect, refreshKey }: ResearchListProps) {
-  const [items, setItems] = useState<ResearchListItem[]>([]);
+export function ResearchList({ selectedId, onSelect, refreshKey }) {
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

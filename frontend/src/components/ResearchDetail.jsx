@@ -1,38 +1,64 @@
 import { useEffect, useState } from "react";
-import { getResearch, ResearchSession } from "../api/client";
-
-interface ResearchDetailProps {
-  researchId: number | null;
-}
+import { getResearch, streamResearch } from "../api/client";
 
 const STATUS_STEPS = ["pending", "planning", "researching", "verifying", "synthesizing", "completed"];
+const ACTIVE_STATUSES = new Set(["pending", "planning", "researching", "verifying", "synthesizing"]);
 
-export function ResearchDetail({ researchId }: ResearchDetailProps) {
-  const [research, setResearch] = useState<ResearchSession | null>(null);
+export function ResearchDetail({ researchId }) {
+  const [research, setResearch] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [streamStatus, setStreamStatus] = useState("");
 
   useEffect(() => {
     if (!researchId) {
       setResearch(null);
+      setStreamStatus("");
       return;
     }
 
     let cancelled = false;
-    const fetchDetail = async () => {
+    let closeStream = null;
+
+    const start = async () => {
       setLoading(true);
+      setStreamStatus("Connecting...");
       try {
         const data = await getResearch(researchId);
-        if (!cancelled) setResearch(data);
+        if (cancelled) return;
+        setResearch(data);
+
+        if (!ACTIVE_STATUSES.has(data.status)) {
+          setStreamStatus("");
+          return;
+        }
+
+        setStreamStatus(`Live: ${data.status}`);
+        closeStream = streamResearch(researchId, {
+          onUpdate: (update) => {
+            if (cancelled) return;
+            setResearch(update);
+            setStreamStatus(
+              update.status === "completed" || update.status === "failed"
+                ? ""
+                : `Live: ${update.status}`
+            );
+          },
+          onError: () => {
+            if (!cancelled) setStreamStatus("Reconnecting...");
+          },
+        });
+      } catch {
+        if (!cancelled) setStreamStatus("");
       } finally {
         if (!cancelled) setLoading(false);
       }
     };
 
-    fetchDetail();
-    const interval = setInterval(fetchDetail, 3000);
+    start();
+
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (closeStream) closeStream();
     };
   }, [researchId]);
 
@@ -60,7 +86,10 @@ export function ResearchDetail({ researchId }: ResearchDetailProps) {
     <div className="card detail-card">
       <header className="detail-header">
         <h2>{research.topic}</h2>
-        <span className={`status status-${research.status}`}>{research.status}</span>
+        <div className="detail-status">
+          <span className={`status status-${research.status}`}>{research.status}</span>
+          {streamStatus && <span className="stream-badge">{streamStatus}</span>}
+        </div>
       </header>
 
       <div className="pipeline">
@@ -73,6 +102,12 @@ export function ResearchDetail({ researchId }: ResearchDetailProps) {
           </div>
         ))}
       </div>
+
+      {ACTIVE_STATUSES.has(research.status) && (
+        <p className="muted live-hint">
+          Streaming agent progress as each step finishes...
+        </p>
+      )}
 
       {research.sub_questions?.length > 0 && (
         <section>
@@ -93,7 +128,10 @@ export function ResearchDetail({ researchId }: ResearchDetailProps) {
               <div key={i} className="agent-step">
                 <strong>{step.agent_name}</strong>
                 <span>{step.action}</span>
-                <p>{step.output.slice(0, 300)}{step.output.length > 300 ? "..." : ""}</p>
+                <p>
+                  {step.output.slice(0, 300)}
+                  {step.output.length > 300 ? "..." : ""}
+                </p>
               </div>
             ))}
           </div>
@@ -125,7 +163,8 @@ export function ResearchDetail({ researchId }: ResearchDetailProps) {
 
       {research.status === "failed" && (
         <p className="error">
-          {research.error_message?.includes("invalid_api_key") || research.error_message?.includes("Incorrect API key")
+          {research.error_message?.includes("invalid_api_key") ||
+          research.error_message?.includes("Incorrect API key")
             ? "Invalid OpenAI API key. Edit .env with your real OPENAI_API_KEY, restart the backend, and try again."
             : research.error_message || "Research failed. Check backend logs for details."}
         </p>

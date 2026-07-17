@@ -4,10 +4,10 @@ import { ResearchDetail } from "./components/ResearchDetail";
 import "./App.css";
 
 function App() {
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const handleCreated = (id: number) => {
+  const handleCreated = (id) => {
     setSelectedId(id);
     setRefreshKey((k) => k + 1);
   };
